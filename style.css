@@ -176,8 +176,9 @@ td.n.plus { color: var(--lampe); }
 .liste8 .ici { background: var(--pelure); }
 .liste8 .ok { background: var(--civil); }
 .liste8 .passe { background: var(--lampe); }
-.liste8 span { flex: 1; min-width: 0; align-self: center; padding: 2px 4px 0 14px; font-family: "Titre"; font-weight: 800; text-transform: uppercase; line-height: 1; }
-.liste8 button { flex: none; width: 60px; display: grid; place-items: center; }
+.liste8 .mot { flex: 1; width: auto; min-width: 0; align-self: center; display: block; text-align: left; color: inherit; padding: 2px 4px 0 14px; font-family: "Titre"; font-weight: 800; text-transform: uppercase; line-height: 1; }
+.liste8 .non, .liste8 .oui { flex: none; width: 60px; display: grid; place-items: center; }
+.liste8 button.mot { align-self: stretch; }
 .liste8 button:active { background: rgba(23, 21, 43, .16); }
 .liste8 svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .liste8 .non { color: #b3261e; }
@@ -231,7 +232,7 @@ dialog .btn:not(.fort) { background: var(--carbone); }
 @media (max-height: 640px) {
   .accueil { height: auto; }
   .liste8 { gap: 4px; }
-  .liste8 button { width: 50px; }
+  .liste8 .non, .liste8 .oui { width: 50px; }
   .liste8 svg { width: 28px; height: 28px; }
   .bas8 { min-height: 54px; padding-top: 4px; }
   .bas8 .btn { min-height: 48px; }

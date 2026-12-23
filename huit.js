@@ -17,7 +17,7 @@ var Huit = (function () {
   function demarrer(g, mots) {
     if (g.phase !== "passe") return false;
     g.mots = mots.slice(0, MOTS).map(function (m) { return { m: m, ok: false, passe: false, vu: false }; });
-    g.mots[0].vu = true; g.reste = g.duree * 1000; g.temps = false; g.phase = "jeu";
+    g.mots[0].vu = true; g.retour = null; g.reste = g.duree * 1000; g.temps = false; g.phase = "jeu";
     return true;
   }
   function trouves(g) { return g.mots.filter(function (m) { return m.ok; }).length; }
@@ -28,9 +28,18 @@ var Huit = (function () {
     var m = g.mots[i]; if (g.phase !== "jeu" || !m || !m.vu) return;
     m.ok = !!ok; m.passe = !ok;
     if (actuel(g) < 0) {
+      var r = g.retour; g.retour = null;
+      if (r != null && r !== i && g.mots[r].passe) { g.mots[r].passe = false; return; }
       var k = g.mots.map(function (x) { return x.vu; }).indexOf(false);
       if (k >= 0) g.mots[k].vu = true; else if (trouves(g) === g.mots.length) g.phase = "bilan";
     }
+  }
+  /* Reprendre un mot passé : il redevient le mot en cours. Celui qu'on laisse de côté revient juste après. */
+  function reprendre(g, i) {
+    var m = g.mots[i], a = actuel(g); if (g.phase !== "jeu" || !m || !m.passe) return;
+    if (a >= 0) { g.mots[a].passe = true; if (g.retour == null) g.retour = a; }
+    if (g.retour === i) g.retour = null;
+    m.passe = false;
   }
   function terminer(g) { if (g.phase === "jeu" && actuel(g) < 0) g.phase = "bilan"; }
   function finTemps(g) { if (g.phase !== "jeu") return; g.reste = 0; g.temps = true; g.phase = "bilan"; }
@@ -43,6 +52,6 @@ var Huit = (function () {
   function classement(g) { return g.duos.slice().sort(function (a, b) { return b.pts - a.pts; }); }
 
   return { MOTS: MOTS, creer: creer, total: total, duo: duo, meneur: meneur, chercheur: chercheur, demarrer: demarrer, actuel: actuel,
-    trouves: trouves, marquer: marquer, terminer: terminer, finTemps: finTemps, corriger: corriger, valider: valider, classement: classement };
+    trouves: trouves, marquer: marquer, reprendre: reprendre, terminer: terminer, finTemps: finTemps, corriger: corriger, valider: valider, classement: classement };
 })();
 if (typeof module !== "undefined") module.exports = Huit;

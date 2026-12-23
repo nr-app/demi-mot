@@ -244,7 +244,7 @@
     return '<ol class="liste8">' + g.mots.map(function (m, i) {
       if (!m.vu) return "<li></li>";
       var long = Math.max.apply(null, m.m.split(/[\s-]+/).map(function (x) { return x.length; }));
-      return '<li class="' + (m.ok ? "ok" : m.passe ? "passe" : "ici") + (nouveau && i === ici ? " entre" : "") + '"><span style="font-size:min(32px,' + Math.min(8.2, 92 / long, m.m.length > 20 ? 6.2 : 9).toFixed(1) + 'vw' + (long < m.m.length ? ',3.6vh' : '') + ')">' + h(m.m) + "</span>" +
+      return '<li class="' + (m.ok ? "ok" : m.passe ? "passe" : "ici") + (nouveau && i === ici ? " entre" : "") + '"><' + (m.passe ? 'button data-a="reprise8" data-v="' + i + '" aria-label="Reprendre ' + h(m.m) + '"' : "span") + ' class="mot" style="font-size:min(32px,' + Math.min(8.2, 92 / long, m.m.length > 20 ? 6.2 : 9).toFixed(1) + 'vw' + (long < m.m.length ? ',3.6vh' : '') + ')">' + h(m.m) + (m.passe ? "</button>" : "</span>") +
         '<button class="non" data-a="non8" data-v="' + i + '" aria-pressed="' + m.passe + '" aria-label="Passer ' + h(m.m) + '">' + croix(false) + '</button><button class="oui" data-a="oui8" data-v="' + i + '" aria-pressed="' + m.ok + '" aria-label="' + h(m.m) + ' trouvé">' + croix(true) + "</button></li>";
     }).join("") + "</ol>";
   }
@@ -320,7 +320,7 @@
   function regles() {
     var P = Moteur.POINTS, tete = '<div class="ecran"><button class="retour" data-a="accueil">Retour</button><h1>Règles</h1>' + puces("regleJeu", [["u", "Undercover"], ["h", "Mot de passe"]], function (v) { return v === regle; });
     if (regle === "h") return tete + '<div class="corps texte"><p>À 2, 4, 6 ou 8 joueurs, toujours en duo.</p>' +
-      "<h2>Un tour</h2><ol><li>Un joueur du duo prend le téléphone et voit un mot. Il le fait deviner à son partenaire.</li><li>Mot trouvé : il touche ✓. Trop dur : il touche ✗. Le mot suivant s'affiche en dessous.</li><li>Les mots passés restent en jaune dans la liste. Il peut y revenir quand il veut et toucher ✓.</li><li>Le tour s'arrête quand le temps est écoulé, ou quand les 8 mots sont trouvés.</li></ol>" +
+      "<h2>Un tour</h2><ol><li>Un joueur du duo prend le téléphone et voit un mot. Il le fait deviner à son partenaire.</li><li>Mot trouvé : il touche ✓. Trop dur : il touche ✗. Le mot suivant s'affiche en dessous.</li><li>Les mots passés restent en jaune dans la liste. Il touche un mot jaune pour le reprendre : il repasse en blanc.</li><li>Le tour s'arrête quand le temps est écoulé, ou quand les 8 mots sont trouvés.</li></ol>" +
       "<p>Ensuite, le téléphone passe au duo suivant. Vous échangez les rôles à chaque tour.</p>" +
       "<h2>Interdit</h2><ul><li>Dire le mot, un morceau du mot ou un mot de la même famille.</li><li>Le traduire ou l'épeler.</li><li>Le mimer ou montrer l'objet.</li></ul><p>En cas de faute, le mot ne compte pas : corrige-le à la fin du tour.</p>" +
       "<h2>Qui gagne</h2><p>Chaque mot trouvé vaut 1 point. Le duo qui en a le plus gagne. À 2 joueurs, vous essayez de battre votre record.</p></div></div>";
@@ -485,6 +485,7 @@
     pause8: function () { pause8(); peindre(true); },
     oui8: function (v) { if (S.huit.partie.mots[v].ok) return; note(660, 990, .16, .3, "triangle"); vibre(30); etape8(function (g) { Huit.marquer(g, +v, true); }); },
     non8: function (v) { if (S.huit.partie.mots[v].passe) return; note(300, 200, .12, .2, "triangle"); etape8(function (g) { Huit.marquer(g, +v, false); }); },
+    reprise8: function (v) { note(300, 420, .12, .2, "triangle"); etape8(function (g) { Huit.reprendre(g, +v); }); },
     terminer8: function () { etape8(Huit.terminer); },
     corriger8: function (v) { if (rapide()) return; Huit.corriger(S.huit.partie, +v); peindre(); },
     valider8: function () {
