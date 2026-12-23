@@ -2,6 +2,41 @@
    Une paire par ligne, au format : mot A | mot B
    Le jeu tire au sort lequel des deux va aux civils. */
 var THEMES = {
+general: { nom: "Vie courante", paires: `
+Fauteuil | Chaise
+Vase | Carafe
+Beurre | Margarine
+Médecin | Infirmier
+Pompier | Policier
+École | Université
+Roi | Président
+Bébé | Adolescent
+Livre | Journal
+Montre | Horloge
+Lunettes | Jumelles
+Chaussette | Gant
+Jupe | Robe
+Boulanger | Boucher
+Banque | Bureau de poste
+Cimetière | Église
+Hôpital | Pharmacie
+Mensonge | Rumeur
+Amour | Amitié
+Rêve | Cauchemar
+Noël | Pâques
+Hiver | Automne
+Moustache | Barbe
+Collier | Bracelet
+Dentiste | Coiffeur
+Jumeaux | Cousins
+Argent | Or
+Zoo | Cirque
+Magicien | Clown
+Loterie | Casino
+Shampoing | Savon
+Poupée | Peluche
+Puzzle | Jeu d'échecs
+Facteur | Livreur` },
 foot: { nom: "Foot", paires: `
 Penalty | Coup franc
 Corner | Touche
@@ -249,6 +284,7 @@ Garagiste | Carrossier` }
 /* Mots en plus pour Mot de passe, séparés par des virgules.
    Le jeu utilise aussi les mots des paires ci-dessus. */
 var SIMPLES = {
+general: "Mademoiselle, Sourire, Larme, Ombre, Miracle, Château, Reine, Chevalier, Trésor, Bibliothèque, Crayon, Gomme, Cartable, Récréation, Vacances, Grand-mère, Bague, Parfum, Rouge à lèvres, Perruque, Ceinture, Chapeau, Bouton, Couture, Aiguille, Laine, Saint-Valentin, Père Noël, Lutin, Prison, Juge, Voleur, Détective, Astronaute, Planète, Squelette, Cerveau, Cœur, Rhume, Vaccin, Béquille, Ronflement, Bâillement, Chatouille, Colère, Jalousie, Timidité, Superstition, Horoscope, Géant, Nain de jardin, Bonhomme de neige, Toboggan, Balançoire, Cache-cache, Marelle, Cerf-volant, Billes, Toupie, Dictionnaire, Alphabet, Virgule, Siècle, Minuit, Calendrier, Équilibre, Labyrinthe, Épouvantail, Moulin, Ferme, Marché, Caissière, Fontaine, Statue",
 foot: "Ballon, Stade, Entraîneur, Tacle, Dribble, Supporter, Tête, Capitaine, Remplaçant, Barrage, Tirs au but, Maillot, Pelouse, Poteau, Lucarne, Passe décisive, Attaquant, Ballon d'or, Triplé, Mur, Commentateur, Relégation, Bicyclette, Tribune, Hymne national, Transfert",
 bouffe: "Baguette, Fromage, Ananas, Moutarde, Spaghetti, Barbecue, Champignon, Nem, Chantilly, Couteau, Piment, Miel, Steak, Saumon, Aubergine, Cornichon, Bretzel, Macaron, Wasabi, Ratatouille, Noix de coco, Soupe à l'oignon, Bûche de Noël, Chewing-gum, Oursin, Restaurant étoilé, Pique-nique, Végétarien",
 films: "Pirate, Super-héros, Oscar, Dinosaure, Doublage, Cascadeur, Dessin animé, Western, Sous-titres, Acteur, Kidnapping, Sorcière, Méchant, Scénario, Tapis rouge, Projecteur, Happy end, Cape, Espion, Extraterrestre, Suspense, Saison finale, Clap, Réalisateur, Machine à remonter le temps, Sabre",
@@ -263,6 +299,9 @@ tech: "Clavier, Souris, Imprimante 3D, Satellite, Haut-parleur, Télécommande, 
 route: "Autoroute, Passage piéton, Klaxonner, Tracteur, Coffre, Roue de secours, Parking, Contrôle technique, Auto-école, Tunnel, Pont, Frein à main, Clignotant, Essuie-glace, Caravane, Casque, Taxi, Amende, Plaque d'immatriculation, Sens interdit, Dérapage, Rallye, Boîte de vitesses, Gyrophare, Karting, Moteur"
 };
 
+/* Thèmes cochés d'office. Les autres (foot, films...) s'ajoutent si on veut. */
+var GENERAUX = ["general", "bouffe", "maison", "nature", "voyage", "soiree", "boulot"];
+
 var PAIRES = [];
 Object.keys(THEMES).forEach(function (t) {
   THEMES[t].paires.trim().split("\n").forEach(function (l) {
@@ -270,4 +309,4 @@ Object.keys(THEMES).forEach(function (t) {
     PAIRES.push({ id: m[0].trim() + "|" + m[1].trim(), a: m[0].trim(), b: m[1].trim(), theme: t });
   });
 });
-if (typeof module !== "undefined") module.exports = { THEMES: THEMES, SIMPLES: SIMPLES, PAIRES: PAIRES };
+if (typeof module !== "undefined") module.exports = { THEMES: THEMES, SIMPLES: SIMPLES, GENERAUX: GENERAUX, PAIRES: PAIRES };

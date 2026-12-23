@@ -165,19 +165,28 @@ td.n.plus { color: var(--lampe); }
 /* Mot de passe */
 .gens .duo-titre { min-height: 40px; align-items: flex-end; padding-bottom: 4px; border: 0; font-size: 16px; font-weight: 600; color: var(--lampe); }
 .milieu { text-align: center; color: var(--lampe); }
-.tour8 { font-size: min(26vw, 14vh, 120px); margin: 0; line-height: .95; }
+.tour8 { font-size: min(20vw, 11vh, 90px); margin: 0; line-height: .95; }
 .jauge { height: 8px; border-radius: 4px; background: var(--nuit); overflow: hidden; margin: 4px 0 14px; flex: none; }
 .jauge i { display: block; height: 100%; background: var(--lampe); transform-origin: left; }
-.pions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.pions i { height: 14px; border-radius: 3px; background: var(--nuit); }
-.pions .ok { background: var(--civil); }
-.pions .ici { background: var(--pelure); }
-.pions .passe { background: var(--encre); }
-.mot8.entre { animation: entre .18s ease-out; }
+/* L'écran de jeu tient toujours sans défiler : 8 lignes de même hauteur. */
+.plein { height: 100vh; height: 100dvh; padding-bottom: calc(10px + var(--bas)); }
+.haut8 { display: flex; justify-content: space-between; align-items: center; flex: none; }
+.liste8 { flex: 1; min-height: 0; list-style: none; display: grid; grid-template-rows: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.liste8 li { display: flex; align-items: stretch; min-height: 0; border-radius: 6px; overflow: hidden; background: rgba(36, 32, 70, .5); color: var(--carbone); }
+.liste8 .ici { background: var(--pelure); }
+.liste8 .ok { background: var(--civil); }
+.liste8 .passe { background: var(--lampe); }
+.liste8 span { flex: 1; min-width: 0; align-self: center; padding: 2px 4px 0 14px; font-family: "Titre"; font-weight: 800; text-transform: uppercase; line-height: 1; }
+.liste8 button { flex: none; width: 60px; display: grid; place-items: center; }
+.liste8 button:active { background: rgba(23, 21, 43, .16); }
+.liste8 svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.liste8 .non { color: #b3261e; }
+.liste8 .oui { color: #0f6b4f; }
+.liste8 [aria-pressed=true] { opacity: .35; }
+.liste8 .entre { animation: entre .18s ease-out; }
 @keyframes entre { from { transform: translateX(28px); opacity: 0; } }
-.pied.duo { grid-template-columns: 2fr 3fr; }
-.pied.duo .btn { min-height: 96px; font-size: 24px; }
-.trouve8 { background: var(--civil); color: var(--carbone); }
+.bas8 { flex: none; min-height: 72px; display: grid; align-items: center; padding-top: 8px; }
+.bas8 .btn { min-height: 56px; }
 .bilan { list-style: none; margin: 14px 0 20px; }
 .bilan button { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left; font-size: 20px; font-weight: 700; border-bottom: 1px solid var(--nuit); overflow-wrap: anywhere; }
 .bilan b { flex: none; font-size: 16px; color: #ff9a92; }
@@ -221,6 +230,12 @@ dialog .btn:not(.fort) { background: var(--carbone); }
 }
 @media (max-height: 640px) {
   .accueil { height: auto; }
+  .liste8 { gap: 4px; }
+  .liste8 button { width: 50px; }
+  .liste8 svg { width: 28px; height: 28px; }
+  .bas8 { min-height: 54px; padding-top: 4px; }
+  .bas8 .btn { min-height: 48px; }
+  .tour8 { font-size: 58px; }
   .marque + .aide { display: none; }
   .jeu { padding: 10px 14px 12px; font-size: 15px; }
   .jeu .nom { font-size: 32px; }

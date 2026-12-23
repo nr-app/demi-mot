@@ -5,11 +5,15 @@
   var calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- État, enregistré sur le téléphone à chaque changement ---------- */
-  var S = { joueurs: [], score: {}, manches: 0, auto: true, under: 1, white: 0, themes: Object.keys(THEMES), chrono: 0, son: true, perso: [], vues: [], partie: null,
-    huit: { partie: null, themes: Object.keys(THEMES), duree: 60, tours: 4, vus: [], records: {} } };
+  var S = { joueurs: [], v: 2, score: {}, manches: 0, auto: true, under: 1, white: 0, themes: GENERAUX.slice(), chrono: 0, son: true, perso: [], vues: [], partie: null,
+    huit: { partie: null, themes: GENERAUX.slice(), duree: 60, tours: 4, vus: [], records: {} } };
   try {
     var lu = JSON.parse(localStorage.getItem(CLE));
     if (lu) Object.keys(S).forEach(function (k) { if (k in lu) S[k] = lu[k]; });
+    if (lu && !lu.v) {   // ancienne version : nouveaux thèmes par défaut, ancien format de partie écarté
+      S.v = 2; S.huit.partie = null;
+      [S, S.huit].forEach(function (x) { x.themes = GENERAUX.concat(S.perso.length ? ["perso"] : []); });
+    }
     S.themes = S.themes.filter(function (t) { return THEMES[t] || t === "perso"; });
   } catch (e) {}
   function garder() { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} }
@@ -26,9 +30,9 @@
   function btn(a, txt, cls, arg) { return '<button class="btn ' + (cls || "") + '" data-a="' + a + '"' + (arg != null ? ' data-v="' + h(arg) + '"' : "") + ">" + txt + "</button>"; }
   function taille(txt, max, large) {
     var long = Math.max.apply(null, txt.split(/[\s-]+/).map(function (m) { return m.length; }));
-    var t = Math.min(max, Math.floor((large || 620) / Math.max(long, 1)));
+    var t = Math.min(max, Math.floor((large || 530) / Math.max(long, 1)));
     if (txt.length > 18) t = Math.min(t, 50);
-    return 'style="--t:min(' + t + "px," + (t / 3.75).toFixed(1) + 'vw)"';
+    return 'style="--t:min(' + t + "px,calc((100vw - 88px) * " + (t / 310).toFixed(3) + '))"';
   }
 
   /* ---------- Son et vibration ---------- */
@@ -43,6 +47,11 @@
     o.type = type || "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + duree);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + duree);
     o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + duree);
+  }
+  /* Tic, tac : un coup par seconde, deux fois plus vite et plus fort à la fin. */
+  function tictac(tic, presse, delai) {
+    note(tic ? 2100 : 1450, tic ? 1500 : 1000, .04, presse ? .5 : .3, "square", delai);
+    note(tic ? 900 : 600, tic ? 500 : 320, .05, presse ? .5 : .3, "triangle", delai);
   }
   function coeur() { note(95, 42, .16, .8); note(80, 38, .18, .55, "sine", .17); vibre([25, 90, 25]); }
   function coup() { note(170, 32, .5, 1, "triangle"); note(60, 30, .7, .8); vibre(180); }
@@ -113,20 +122,23 @@
       (duo && n > 2 ? '<button class="lien" data-a="melanger">Mélanger les duos</button>' : "") +
       (!duo && S.manches ? '<button class="lien" data-a="raz">Remettre les scores à zéro</button>' : "") + "</section>";
   }
+  function choixThemes(a, tout, sel, aide) {
+    function nom(t) { return [t, t === "perso" ? "Mes mots" : THEMES[t].nom]; }
+    var plus = Object.keys(THEMES).filter(function (t) { return GENERAUX.indexOf(t) < 0; }).concat(S.perso.length ? ["perso"] : []);
+    function actif(t) { return sel.indexOf(t) >= 0; }
+    return '<section class="bloc"><div class="titre-bloc"><h2>Thèmes généraux</h2><button class="lien" data-a="' + tout + '">' + (sel.length >= GENERAUX.length + plus.length ? "Tout enlever" : "Tout choisir") + "</button></div>" + puces(a, GENERAUX.map(nom), actif) +
+      '<h2 style="margin-top:20px">À ajouter si vous voulez</h2>' + puces(a, plus.map(nom), actif) + '<p class="aide">' + aide + "</p></section>";
+  }
   function puces(a, liste, actif) { return '<div class="puces">' + liste.map(function (p) { return '<button class="puce" data-a="' + a + '" data-v="' + p[0] + '" aria-pressed="' + actif(p[0]) + '">' + p[1] + "</button>"; }).join("") + "</div>"; }
 
   function prep() {
     var n = S.joueurs.length, max = regler(), civ = Math.max(3, n) - S.under - S.white, reste = inedites().length, total = dispo().length;
-    var themes = Object.keys(THEMES).map(function (t) { return [t, THEMES[t].nom]; });
-    if (S.perso.length) themes.push(["perso", "Mes mots"]);
     return '<div class="ecran"><button class="retour" data-a="accueil">Retour</button><h1>Undercover</h1><div class="corps">' +
       sectionJoueurs(12, false) +
       '<section class="bloc"><div class="titre-bloc"><h2>Infiltrés</h2>' + (S.auto ? '<span class="aide">Réglage conseillé</span>' : '<button class="lien" data-a="conseil">Réglage conseillé</button>') + "</div>" +
       pas("under", "Undercover", "Il a un mot proche", max) + pas("white", "Mister White", "Il n'a pas de mot", max) +
       '<p class="aide">Et ' + pl(civ, "civil") + ". " + pl(max, "infiltré") + " maximum à " + Math.max(3, n) + " joueurs.</p></section>" +
-      '<section class="bloc"><div class="titre-bloc"><h2>Thèmes</h2><button class="lien" data-a="tousThemes">' + (S.themes.length >= themes.length ? "Tout enlever" : "Tout choisir") + '</button></div><div class="puces">' +
-      themes.map(function (t) { return '<button class="puce" data-a="theme" data-v="' + t[0] + '" aria-pressed="' + (S.themes.indexOf(t[0]) >= 0) + '">' + t[1] + "</button>"; }).join("") +
-      '</div><p class="aide">' + (total ? pl(reste, "paire") + (reste > 1 ? " encore jamais jouées" : " encore jamais jouée") + " sur " + total + "." : "Choisis au moins un thème.") + "</p></section>" +
+      choixThemes("theme", "tousThemes", S.themes, total ? pl(reste, "paire") + (reste > 1 ? " encore jamais jouées" : " encore jamais jouée") + " sur " + total + "." : "Choisis au moins un thème.") +
       '<section class="bloc"><h2>Temps de débat</h2><div class="puces">' + [0, 1, 2, 3, 5].map(function (m) { return '<button class="puce" data-a="chrono" data-v="' + m + '" aria-pressed="' + (S.chrono === m) + '">' + (m ? m + " min" : "Libre") + "</button>"; }).join("") + "</div></section></div>" +
       '<div class="pied">' + btn("lancer", "Distribuer les mots", "fort") + "</div></div>";
   }
@@ -217,17 +229,25 @@
     return l.slice(0, Huit.MOTS);
   }
   function prep8() {
-    var H = S.huit, themes = Object.keys(THEMES).map(function (t) { return [t, THEMES[t].nom]; }), total = mots8().length;
-    if (S.perso.length) themes.push(["perso", "Mes mots"]);
+    var H = S.huit, total = mots8().length;
     return '<div class="ecran huit"><button class="retour" data-a="accueil">Retour</button><h1>Mot de passe</h1><div class="corps">' + sectionJoueurs(8, true) +
       '<section class="bloc"><h2>Temps par tour</h2>' + puces("duree8", [[30, "30 s"], [45, "45 s"], [60, "1 min"], [90, "1 min 30"]], function (v) { return H.duree === v; }) + "</section>" +
       '<section class="bloc"><h2>Tours par duo</h2>' + puces("tours8", [[2, "2"], [4, "4"], [6, "6"], [8, "8"]], function (v) { return H.tours === v; }) + '<p class="aide">Vous échangez les rôles à chaque tour.</p></section>' +
-      '<section class="bloc"><div class="titre-bloc"><h2>Thèmes</h2><button class="lien" data-a="tousThemes8">' + (H.themes.length >= themes.length ? "Tout enlever" : "Tout choisir") + "</button></div>" +
-      puces("theme8", themes, function (t) { return H.themes.indexOf(t) >= 0; }) + '<p class="aide">' + (total < Huit.MOTS ? "Il faut au moins " + Huit.MOTS + " mots : ajoute un thème." : pl(neufs8().length, "mot") + " encore jamais " + (neufs8().length > 1 ? "joués" : "joué") + " sur " + total + ".") + "</p></section></div>" +
+      choixThemes("theme8", "tousThemes8", H.themes, total < Huit.MOTS ? "Il faut au moins " + Huit.MOTS + " mots : ajoute un thème." : pl(neufs8().length, "mot") + " encore jamais " + (neufs8().length > 1 ? "joués" : "joué") + " sur " + total + ".") + "</div>" +
       '<div class="pied">' + btn("lancer8", "Commencer", "fort") + "</div></div>";
   }
   function secondes(ms) { return Math.max(0, Math.ceil(ms / 1000)); }
-  function points8(g) { return '<p class="pions" aria-label="' + Huit.trouves(g) + " mots trouvés sur " + g.mots.length + '">' + g.mots.map(function (m, i) { return '<i class="' + (m.ok ? "ok" : i === g.file[0] ? "ici" : m.vu ? "passe" : "") + '"></i>'; }).join("") + "</p>"; }
+  function croix(ok) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ok ? "M4 13l5.5 5.5L20 7" : "M6 6l12 12M18 6L6 18") + '"/></svg>'; }
+  /* Tous les mots du tour, un par ligne. On peut revenir sur n'importe lequel. */
+  function liste8(g) {
+    var ici = Huit.actuel(g);
+    return '<ol class="liste8">' + g.mots.map(function (m, i) {
+      if (!m.vu) return "<li></li>";
+      var long = Math.max.apply(null, m.m.split(/[\s-]+/).map(function (x) { return x.length; }));
+      return '<li class="' + (m.ok ? "ok" : m.passe ? "passe" : "ici") + (nouveau && i === ici ? " entre" : "") + '"><span style="font-size:min(32px,' + Math.min(8.2, 92 / long, m.m.length > 20 ? 6.2 : 9).toFixed(1) + 'vw' + (long < m.m.length ? ',3.6vh' : '') + ')">' + h(m.m) + "</span>" +
+        '<button class="non" data-a="non8" data-v="' + i + '" aria-pressed="' + m.passe + '" aria-label="Passer ' + h(m.m) + '">' + croix(false) + '</button><button class="oui" data-a="oui8" data-v="' + i + '" aria-pressed="' + m.ok + '" aria-label="' + h(m.m) + ' trouvé">' + croix(true) + "</button></li>";
+    }).join("") + "</ol>";
+  }
   function vueHuit() {
     var g = S.huit.partie, e = '<div class="ecran huit">', quitter = '<div class="barre"><span class="aide">Tour ' + Math.min(g.tour + 1, Huit.total(g)) + " sur " + Huit.total(g) + '</span><button class="lien" data-a="quitter">Quitter</button></div>';
     if (g.phase === "passe") {
@@ -239,13 +259,12 @@
     if (g.phase === "jeu") {
       if (depart) return e + quitter + '<div class="corps centre"><p class="chrono milieu" id="depart" aria-live="assertive">' + depart + "</p></div></div>";
       if (!fin8) return e + quitter + '<div class="corps centre"><h1>En pause</h1><p>Il reste ' + pl(secondes(g.reste), "seconde") + ". " + h(Huit.meneur(g)) + ' garde le téléphone.</p></div><div class="pied">' + btn("reprendre8", "Reprendre le tour", "fort") + "</div></div>";
-      return e + '<div class="barre"><span class="aide">Mot ' + (Huit.trouves(g) + 1) + " sur " + g.mots.length + '</span><button class="lien" data-a="pause8">Pause</button></div><p class="chrono tour8" id="chrono8" role="timer">' + secondes(fin8 - Date.now()) + '</p><div class="jauge"><i id="jauge8"></i></div>' + points8(g) +
-        '<div class="corps centre"><p class="geant mot8' + (nouveau ? " entre" : "") + '" ' + taille(Huit.mot(g), 88, 530) + ">" + h(Huit.mot(g)) + '</p></div><div class="pied duo">' +
-        '<button class="btn passer8" data-a="passer8"' + (g.file.length < 2 ? " disabled" : "") + '>Passer</button><button class="btn trouve8" data-a="trouve8">Trouvé</button></div></div>';
+      return '<div class="ecran huit plein"><div class="haut8"><p class="chrono tour8" id="chrono8" role="timer">' + secondes(fin8 - Date.now()) + '</p><button class="lien" data-a="pause8">Pause</button></div><div class="jauge"><i id="jauge8"></i></div>' + liste8(g) +
+        '<div class="bas8">' + (Huit.actuel(g) < 0 ? btn("terminer8", "Finir le tour maintenant") : '<p class="aide">' + Huit.trouves(g) + " sur " + g.mots.length + (Huit.trouves(g) > 1 ? " trouvés" : " trouvé") + "</p>") + "</div></div>";
     }
     if (g.phase === "bilan") {
       var t = Huit.trouves(g);
-      return e + quitter + "<h1>" + (g.temps ? "Temps écoulé" : "Les 8 mots !") + '</h1><div class="corps"><p>' + pl(t, "point") + " pour " + h(Huit.duo(g).noms.join(" et ")) + '.</p><p class="aide">Une erreur, ou un mot dit par mégarde ? Touche le mot pour corriger.</p><ul class="bilan">' +
+      return e + quitter + "<h1>" + (g.temps ? "Temps écoulé" : t === g.mots.length ? "Les 8 mots !" : "Tour terminé") + '</h1><div class="corps"><p>' + pl(t, "point") + " pour " + h(Huit.duo(g).noms.join(" et ")) + '.</p><p class="aide">Une erreur, ou un mot dit par mégarde ? Touche le mot pour corriger.</p><ul class="bilan">' +
         g.mots.map(function (m, i) { return m.vu ? '<li><button data-a="corriger8" data-v="' + i + '" aria-pressed="' + m.ok + '"><span>' + h(m.m) + "</span><b>" + (m.ok ? "Trouvé" : "Raté") + "</b></button></li>" : ""; }).join("") + '</ul></div><div class="pied">' + btn("valider8", g.tour + 1 >= Huit.total(g) ? "Voir le résultat" : "Valider et passer à " + h(suivant8(g)), "fort") + "</div></div>";
     }
     var l = Huit.classement(g), seul = l.length === 1, exo = l.filter(function (d) { return d.pts === l[0].pts; }), cle = g.tours + "-" + g.duree;
@@ -269,14 +288,16 @@
       if (depart) { note(440, 440, .12, .25); peindre(); return; }
       clearInterval(tic8); note(880, 880, .3, .3); vibre(60);
       fin8 = Date.now() + S.huit.partie.reste; clic8 = Date.now(); nouveau = true; peindre(true); nouveau = false;
-      var avant = 0;
+      var avant = 0, coupT = -1;
       tic8 = setInterval(function () {
         var g = S.huit.partie, r = fin8 - Date.now(), s = secondes(r), el = document.getElementById("chrono8");
         g.reste = Math.max(0, r);
         if (r <= 0) { clearInterval(tic8); fin8 = 0; Huit.finTemps(g); coup(); vibre([250, 100, 400]); clic8 = Date.now(); peindre(true); return; }
+        /* Coup prévu à l'avance, pile sur la seconde, pour un rythme régulier. */
+        var presse = r <= 10050, pasT = presse ? 500 : 1000, cran = Math.floor(r / pasT) * pasT;
+        if (cran > 0 && r - cran < 150 && cran !== coupT) { coupT = cran; tictac(cran / pasT % 2 === 0, presse, (r - cran) / 1000); }
         if (s === avant) return;
         avant = s; garder(); if (el) { el.textContent = s; el.classList.toggle("fini", s <= 10); }
-        if (s <= 10) note(900, 880, .06, .25, "square");
       }, 100);
     }, 800);
   }
@@ -299,7 +320,7 @@
   function regles() {
     var P = Moteur.POINTS, tete = '<div class="ecran"><button class="retour" data-a="accueil">Retour</button><h1>Règles</h1>' + puces("regleJeu", [["u", "Undercover"], ["h", "Mot de passe"]], function (v) { return v === regle; });
     if (regle === "h") return tete + '<div class="corps texte"><p>À 2, 4, 6 ou 8 joueurs, toujours en duo.</p>' +
-      "<h2>Un tour</h2><ol><li>Un joueur du duo prend le téléphone et voit un mot. Il le fait deviner à son partenaire.</li><li>Trouvé : le mot suivant s'affiche.</li><li>Trop dur : il passe. Le mot revient à la fin, s'il reste du temps.</li><li>Le tour s'arrête quand le temps est écoulé, ou quand les 8 mots sont trouvés.</li></ol>" +
+      "<h2>Un tour</h2><ol><li>Un joueur du duo prend le téléphone et voit un mot. Il le fait deviner à son partenaire.</li><li>Mot trouvé : il touche ✓. Trop dur : il touche ✗. Le mot suivant s'affiche en dessous.</li><li>Les mots passés restent en jaune dans la liste. Il peut y revenir quand il veut et toucher ✓.</li><li>Le tour s'arrête quand le temps est écoulé, ou quand les 8 mots sont trouvés.</li></ol>" +
       "<p>Ensuite, le téléphone passe au duo suivant. Vous échangez les rôles à chaque tour.</p>" +
       "<h2>Interdit</h2><ul><li>Dire le mot, un morceau du mot ou un mot de la même famille.</li><li>Le traduire ou l'épeler.</li><li>Le mimer ou montrer l'objet.</li></ul><p>En cas de faute, le mot ne compte pas : corrige-le à la fin du tour.</p>" +
       "<h2>Qui gagne</h2><p>Chaque mot trouvé vaut 1 point. Le duo qui en a le plus gagne. À 2 joueurs, vous essayez de battre votre record.</p></div></div>";
@@ -404,7 +425,7 @@
   function etape8(action) {
     var g = S.huit.partie; if (g.phase !== "jeu" || !fin8) return;
     action(g);
-    if (g.phase === "bilan") { pause8(); fanfare(); }
+    if (g.phase === "bilan") { pause8(); fanfare(); clic8 = Date.now(); }
     nouveau = true; peindre(true); nouveau = false;
   }
 
@@ -462,8 +483,9 @@
     partir8: function () { Huit.demarrer(S.huit.partie, piocher8()); compter8(); },
     reprendre8: function () { compter8(); },
     pause8: function () { pause8(); peindre(true); },
-    trouve8: function () { if (rapide()) return; note(660, 990, .16, .3, "triangle"); vibre(30); etape8(Huit.trouve); },
-    passer8: function () { if (rapide()) return; note(300, 200, .12, .2, "triangle"); etape8(Huit.passer); },
+    oui8: function (v) { if (S.huit.partie.mots[v].ok) return; note(660, 990, .16, .3, "triangle"); vibre(30); etape8(function (g) { Huit.marquer(g, +v, true); }); },
+    non8: function (v) { if (S.huit.partie.mots[v].passe) return; note(300, 200, .12, .2, "triangle"); etape8(function (g) { Huit.marquer(g, +v, false); }); },
+    terminer8: function () { etape8(Huit.terminer); },
     corriger8: function (v) { if (rapide()) return; Huit.corriger(S.huit.partie, +v); peindre(); },
     valider8: function () {
       if (rapide()) return;
