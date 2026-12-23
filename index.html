@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demi-Mot</title>
+<meta name="description" content="Deux jeux de soirée sur un seul téléphone : Undercover, et Mot de passe en duo.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#17152b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Demi-Mot">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="preload" href="police-logo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="police-titre.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"><noscript>Active JavaScript pour jouer à Demi-Mot.</noscript></main>
+<dialog id="boite"></dialog>
+<div id="bulle" role="status"></div>
+<script src="mots.js"></script>
+<script src="moteur.js"></script>
+<script src="huit.js"></script>
+<script src="firebase-config.js"></script>
+<script src="compte.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

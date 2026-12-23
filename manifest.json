@@ -1,0 +1,20 @@
+{
+  "name": "Demi-Mot",
+  "short_name": "Demi-Mot",
+  "description": "Deux jeux de soirée sur un seul téléphone : Undercover, et Mot de passe en duo.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#17152b",
+  "theme_color": "#17152b",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

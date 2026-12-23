@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Mets ici l'adresse Gmail avec laquelle tu veux voir les stats
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "TON-ADRESSE@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    function isGoogle() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == "google.com";
+    }
+
+    // Un document par téléphone et par jour. N'importe quel téléphone peut
+    // envoyer ses compteurs, seul l'organisateur peut les lire.
+    match /demimot_jours/{id} {
+      function nombre(v, max) { return v is int && v >= 0 && v <= max; }
+      function valide(d) {
+        return d.keys().hasOnly(['a', 'j', 'os', 's', 'l', 'f', 'n', 'gc', 'gi', 'gw', 'l8', 'f8', 't'])
+          && d.keys().hasAll(['a', 'j', 'os', 's', 'l', 'f', 'n', 'gc', 'gi', 'gw', 'l8', 'f8', 't'])
+          && d.a is string && d.a.matches('^[a-z2-7]{20}$')
+          && d.j is string && d.j.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && id == d.a + '_' + d.j
+          && d.os in ['iPhone', 'Android', 'Autre']
+          && nombre(d.s, 90000) && nombre(d.l, 2000) && nombre(d.f, 2000) && nombre(d.n, 24000)
+          && nombre(d.gc, 2000) && nombre(d.gi, 2000) && nombre(d.gw, 2000)
+          && nombre(d.l8, 2000) && nombre(d.f8, 2000)
+          && d.t is map && d.t.size() <= 13;
+      }
+      allow read: if isAdmin();
+      allow create: if valide(request.resource.data);
+      allow update: if valide(request.resource.data)
+        && request.resource.data.s >= resource.data.s
+        && request.resource.data.l >= resource.data.l
+        && request.resource.data.f >= resource.data.f;
+    }
+
+    // Lien entre un compte Google et ses téléphones : chacun gère le sien.
+    match /demimot_comptes/{uid} {
+      allow read: if isAdmin() || (isGoogle() && request.auth.uid == uid);
+      allow delete: if isGoogle() && request.auth.uid == uid;
+      allow create, update: if isGoogle() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nom', 'appareils'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 40
+        && request.resource.data.appareils is list && request.resource.data.appareils.size() <= 10;
+    }
+  }
+}
